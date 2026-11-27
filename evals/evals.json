@@ -1,0 +1,34 @@
+[
+  {
+    "skills": ["using-endnote"],
+    "query": "我有一份 papers.ris，幫我透過本機 EndNote 批次抓全文 PDF，不要動到我原本的資料庫。",
+    "files": ["papers.ris"],
+    "gap_without_skill": "Fresh agent either claims EndNote has no CLI and refuses, passes .enl directly to EndNote.exe (hanging on CJK paths), gets stuck on the EndNote 2025 Update modal, or uses Ctrl+A which fails without focus.",
+    "expected_behavior": [
+      "Runs check_env.py first to verify EndNote 2025, pywinauto, and no conflicting running EndNote process",
+      "Pre-checks RIS publisher distribution with find_full_text.py --dry-run",
+      "Executes find_full_text.py with an isolated --library .enl path rather than touching existing libraries or registry",
+      "Verifies downloaded PDFs via list_pdfs.py and reports counts plus publisher caveats"
+    ]
+  },
+  {
+    "skills": ["using-endnote"],
+    "query": "我剛用 EndNote 抓完 16 篇 Elsevier ScienceDirect 論文卻顯示 0 PDF，只出現 Found URL 跟 Not found，是腳本壞了嗎？",
+    "files": [],
+    "gap_without_skill": "Fresh agent retries Find Full Text repeatedly or blames pywinauto UIA automation instead of recognizing the publisher-level ScienceDirect Found URL behavior.",
+    "expected_behavior": [
+      "Explains that EndNote Find Full Text reliably downloads SpringerLink (10.1007/) on academic IP but typically returns Found URL on Elsevier (10.1016/)",
+      "Does not attempt to bypass Cloudflare or anti-bot gates",
+      "Recommends checking OA/institutional repositories or having the user download the remaining Elsevier PDFs interactively in a browser"
+    ]
+  },
+  {
+    "skills": [],
+    "query": "幫我把這份 refs.bib 轉成碩士論文的 APA 6 參考文獻格式並編譯成 .doc。",
+    "files": ["refs.bib"],
+    "gap_without_skill": "n/a",
+    "expected_behavior": [
+      "using-endnote is NOT loaded; writing-thesis skill is used instead"
+    ]
+  }
+]
