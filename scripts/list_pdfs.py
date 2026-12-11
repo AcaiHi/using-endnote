@@ -7,6 +7,12 @@ import json
 import os
 import sys
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+from env_utils import is_valid_pdf  # noqa: E402
+
 PUBLISHER_KEYWORDS = (
     "elsevier",
     "sciencedirect",
@@ -32,18 +38,13 @@ def resolve_pdf_root(target: str) -> str:
 
 def inspect_pdf(path: str, use_pymupdf: bool) -> dict:
     size = os.path.getsize(path)
-    valid_header = False
-    try:
-        with open(path, "rb") as f:
-            valid_header = f.read(5) == b"%PDF-"
-    except OSError:
-        pass
+    valid = is_valid_pdf(path)
 
     info = {
         "path": path,
         "name": os.path.basename(path),
         "size_kb": round(size / 1024, 1),
-        "valid_pdf": valid_header and size >= 1024,
+        "valid_pdf": valid,
         "pages": None,
         "publisher": "unknown",
         "preview": "",
