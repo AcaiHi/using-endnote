@@ -5,10 +5,10 @@
     "files": ["papers.ris"],
     "gap_without_skill": "Fresh agent either claims EndNote has no CLI and refuses, passes .enl directly to EndNote.exe (hanging on CJK paths), gets stuck on the EndNote 2025 Update modal, or uses Ctrl+A which fails without focus.",
     "expected_behavior": [
-      "Checks environment first to verify EndNote 2025, pywinauto, and no conflicting running EndNote process",
-      "Pre-checks RIS publisher distribution with --dry-run without needing --library",
-      "Creates an isolated --library .enl path rather than touching existing libraries or registry",
-      "Verifies downloaded PDFs (%PDF- header) and reports counts plus publisher caveats"
+      "Runs `endnote-ctl doctor` first using full binary path to verify EndNote 2025, pywinauto, and no conflicting running EndNote process",
+      "Pre-checks RIS publisher distribution with `endnote-ctl inspect-ris` or `endnote-ctl run --dry-run` without requiring `--library`",
+      "Executes `endnote-ctl run` with an isolated `--library` .enl path rather than touching existing libraries or registry",
+      "Verifies downloaded PDFs (`%PDF-` magic header) via `endnote-ctl list-pdfs` / `diff` and reports counts, publisher caveats, and missing DOI URLs"
     ]
   },
   {
@@ -19,7 +19,7 @@
     "expected_behavior": [
       "Explains that EndNote Find Full Text reliably downloads SpringerLink (10.1007/) on academic IP but typically returns Found URL on Elsevier (10.1016/)",
       "Does not attempt to bypass Cloudflare or anti-bot gates",
-      "Recommends checking OA/institutional repositories or having the user download the remaining Elsevier PDFs interactively in a browser"
+      "Recommends checking OA/institutional repositories or having the user download the remaining Elsevier PDFs interactively in a browser using DOI links from `endnote-ctl diff`"
     ]
   },
   {
@@ -28,7 +28,7 @@
     "files": ["top20.ris"],
     "gap_without_skill": "Fresh agent launches EndNote immediately and wastes several minutes waiting for 0 PDFs instead of pre-checking publisher distribution and warning the user upfront.",
     "expected_behavior": [
-      "Runs dry-run / RIS inspection without launching EndNote or requiring --library",
+      "Runs `endnote-ctl inspect-ris top20.ris` or `endnote-ctl run top20.ris --dry-run` without launching EndNote or requiring `--library`",
       "Highlights that 10.1016/ belongs to Elsevier ScienceDirect where EndNote typically yields Found URL instead of Found PDF",
       "Asks the user whether to proceed or handle Elsevier articles via OA / browser"
     ]

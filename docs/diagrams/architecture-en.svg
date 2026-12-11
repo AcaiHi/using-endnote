@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1238" height="782" viewBox="0 0 1238 782">
+<rect x="0" y="0" width="1238" height="782" fill="#FFFFFF"/>
+<title>using-endnote Hybrid Architecture &amp; Find Full Text Workflow</title>
+
+<!-- Phase swimband fills -->
+<rect x="4" y="4" width="1230" height="269" fill="#F8FAFC"/>
+<rect x="4" y="275" width="1230" height="283" fill="#F0FDFA"/>
+<rect x="4" y="560" width="1230" height="186" fill="#F8FAFC"/>
+<!-- Phase left accent bars -->
+<rect x="4" y="4" width="4" height="269" fill="#475569"/>
+<rect x="4" y="275" width="4" height="283" fill="#0D9488"/>
+<rect x="4" y="560" width="4" height="186" fill="#1E293B"/>
+<!-- Phase dividers -->
+<g stroke="#E2E8F0" stroke-width="1">
+<line x1="4" y1="274" x2="1234" y2="274"/>
+<line x1="4" y1="559" x2="1234" y2="559"/>
+<line x1="4" y1="747" x2="1234" y2="747"/>
+</g>
+
+<!-- Control flow edges -->
+<path d="M661 36 V48" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M647 132 H517 Q509 132 509 140 V166" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M509 220 V238 Q509 246 517 246 H644" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M675 132 H805 Q813 132 813 140 V166" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M813 220 V238 Q813 246 805 246 H678" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M661 102 V114" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M661 255 V333" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M647 351 H517 Q509 351 509 359 V385" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M509 439 V523 Q509 531 517 531 H644" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M813 439 V451" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M675 351 H805 Q813 351 813 359 V385" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M813 505 V523 Q813 531 805 531 H678" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M661 540 V572" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M661 626 V638" stroke="#334155" stroke-width="1.2" fill="none"/>
+<path d="M661 692 V704" stroke="#334155" stroke-width="1.2" fill="none"/>
+<polygon points="661,54 657.5,47 664.5,47" fill="#334155"/>
+<polygon points="509,172 505.5,165 512.5,165" fill="#334155"/>
+<polygon points="650,246 643,242.5 643,249.5" fill="#334155"/>
+<polygon points="813,172 809.5,165 816.5,165" fill="#334155"/>
+<polygon points="672,246 679,242.5 679,249.5" fill="#334155"/>
+<polygon points="661,120 657.5,113 664.5,113" fill="#334155"/>
+<polygon points="661,339 657.5,332 664.5,332" fill="#334155"/>
+<polygon points="509,391 505.5,384 512.5,384" fill="#334155"/>
+<polygon points="650,531 643,527.5 643,534.5" fill="#334155"/>
+<polygon points="813,457 809.5,450 816.5,450" fill="#334155"/>
+<polygon points="813,391 809.5,384 816.5,384" fill="#334155"/>
+<polygon points="672,531 679,527.5 679,534.5" fill="#334155"/>
+<polygon points="661,578 657.5,571 664.5,571" fill="#334155"/>
+<polygon points="661,644 657.5,637 664.5,637" fill="#334155"/>
+<polygon points="661,710 657.5,703 664.5,703" fill="#334155"/>
+
+<!-- UML nodes -->
+<circle cx="661" cy="29" r="7" fill="#0F172A"/>
+<rect x="524" y="54" width="274" height="48" rx="7" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+<rect x="372" y="172" width="274" height="48" rx="7" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/>
+<rect x="676" y="172" width="274" height="48" rx="7" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+<polygon points="661,120 675,132 661,144 647,132" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+<rect x="372" y="391" width="274" height="48" rx="7" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+<rect x="676" y="391" width="274" height="48" rx="7" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+<rect x="676" y="457" width="274" height="48" rx="7" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+<polygon points="661,339 675,351 661,363 647,351" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+<rect x="524" y="578" width="274" height="48" rx="7" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+<rect x="524" y="644" width="274" height="48" rx="7" fill="#FFFFFF" stroke="#D97706" stroke-width="1.4"/>
+<circle cx="661" cy="719" r="9" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.4"/>
+<circle cx="661" cy="719" r="5" fill="#0F172A"/>
+
+<!-- Merge nodes -->
+<polygon points="661,237 672,246 661,255 650,246" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+<polygon points="661,522 672,531 661,540 650,531" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+
+<!-- Step labels -->
+<text x="661" y="74" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Inspect local environment and processes</text>
+<text x="661" y="90" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">endnote-ctl doctor (4-path &amp; PID guard)</text>
+<text x="509" y="192" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Convert BibTeX to UTF-8 RIS</text>
+<text x="509" y="208" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">bib2ris (preserves authors &amp; DOIs)</text>
+<text x="813" y="192" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Inspect RIS syntax and DOI prefixes</text>
+<text x="813" y="208" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">inspect-ris (flags Elsevier 10.1016/)</text>
+<text x="509" y="411" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Emit publisher summary without launch</text>
+<text x="509" y="427" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">Cross-platform; no --library needed</text>
+<text x="813" y="411" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Launch EndNote and create isolated .enl</text>
+<text x="813" y="427" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">Zero-arg start, dismiss modal, EN guard</text>
+<text x="813" y="477" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Import RIS and trigger background fetch</text>
+<text x="813" y="493" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">LVM_SETITEMSTATE + guarded TreeView</text>
+<text x="661" y="598" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Verify PDF magic header and file size</text>
+<text x="661" y="614" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">list-pdfs (%PDF- check, drop HTML)</text>
+<text x="661" y="664" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="bold" fill="#0F172A">Diff RIS and emit missing-DOI report</text>
+<text x="661" y="680" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#64748B">diff (hit rate, PDFs &amp; doi.org URLs)</text>
+
+<!-- Guard and branch labels -->
+<text x="661" y="156" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#0F172A">Which bibliography format is provided?</text>
+<text x="578" y="126" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#0F172A">[BibTeX (.bib)]</text>
+<text x="744" y="126" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#0F172A">[RIS (.ris)]</text>
+<text x="661" y="375" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#0F172A">Which execution mode?</text>
+<text x="578" y="345" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#0F172A">[--dry-run]</text>
+<text x="744" y="345" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#0F172A">[Windows live fetch]</text>
+
+<!-- Phase headers -->
+<text x="20" y="26" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="bold" fill="#475569">Phase 1: Environment Check &amp; Bibliography Prep (Pure Go Tier 0)</text>
+<text x="20" y="41" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#64748B">Zero-dependency cross-platform CLI handles discovery, conversion, and publisher pre-checks</text>
+<text x="20" y="297" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="bold" fill="#0D9488">Phase 2: Non-Intrusive Desktop Fetch (Windows UIA Bridge Tier 1)</text>
+<text x="20" y="312" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#64748B">Never modifies existing personal .enl libraries, registry, or foreground focus</text>
+<text x="20" y="582" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E293B">Phase 3: PDF Verification &amp; Missing-DOI Report (Pure Go Tier 0)</text>
+<text x="20" y="597" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#64748B">Read-only verification and actionable follow-up report with clickable DOI links</text>
+
+<!-- Callout notes -->
+<path d="M958 481 Q984 463 1010 475" stroke="#0D9488" stroke-width="1" fill="none"/>
+<circle cx="958" cy="481" r="3.2" fill="#0D9488"/>
+<text x="1016" y="478" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">Automates built-in Find Full Text only</text>
+<text x="1016" y="491" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">Never bypasses Cloudflare or CAPTCHA</text>
+<path d="M806 668 Q832 650 858 662" stroke="#D97706" stroke-width="1" fill="none"/>
+<circle cx="806" cy="668" r="3.2" fill="#D97706"/>
+<text x="864" y="665" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">Zero-dep Go core benchmarks</text>
+<text x="864" y="678" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">RIS 83.6 MB/s | BibTeX 81.7 MB/s</text>
+
+<!-- Legend -->
+<circle cx="468.47" cy="766" r="5" fill="#0F172A"/>
+<circle cx="485.47" cy="766" r="6.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.2"/>
+<circle cx="485.47" cy="766" r="3.5" fill="#0F172A"/>
+<text x="499.47" y="769.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">Start / End</text>
+<rect x="577.42" y="759" width="24" height="14" rx="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="607.42" y="769.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">Activity</text>
+<polygon points="677.27,759 686.27,766 677.27,773 668.27,766" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+<text x="692.27" y="769.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#334155">Decision / Merge</text>
+</svg>

@@ -1,0 +1,90 @@
+title: using-endnote Hybrid Architecture & Find Full Text Workflow
+theme: clean
+lang: en
+legend: true
+phases:
+  - id: phase_prep
+    title: "Phase 1: Environment Check & Bibliography Prep (Pure Go Tier 0)"
+    subtitle: Zero-dependency cross-platform CLI handles discovery, conversion, and publisher pre-checks
+    color: slate
+    nodes:
+      - type: start
+        id: start
+      - type: step
+        id: run_doctor
+        label: Inspect local environment and processes
+        sub: "endnote-ctl doctor (4-path & PID guard)"
+        color: slate
+      - type: choice
+        id: input_format
+        label: Which bibliography format is provided?
+        merge: true
+        branches:
+          - guard: "[BibTeX (.bib)]"
+            nodes:
+              - type: step
+                id: run_bib2ris
+                label: Convert BibTeX to UTF-8 RIS
+                sub: "bib2ris (preserves authors & DOIs)"
+                color: blue
+          - guard: "[RIS (.ris)]"
+            nodes:
+              - type: step
+                id: run_inspect
+                label: Inspect RIS syntax and DOI prefixes
+                sub: "inspect-ris (flags Elsevier 10.1016/)"
+                color: teal
+
+  - id: phase_uia
+    title: "Phase 2: Non-Intrusive Desktop Fetch (Windows UIA Bridge Tier 1)"
+    subtitle: Never modifies existing personal .enl libraries, registry, or foreground focus
+    color: teal
+    nodes:
+      - type: choice
+        id: exec_mode
+        label: Which execution mode?
+        merge: true
+        branches:
+          - guard: "[--dry-run]"
+            nodes:
+              - type: step
+                id: dry_run_done
+                label: Emit publisher summary without launch
+                sub: Cross-platform; no --library needed
+                color: slate
+          - guard: "[Windows live fetch]"
+            nodes:
+              - type: step
+                id: launch_endnote
+                label: Launch EndNote and create isolated .enl
+                sub: Zero-arg start, dismiss modal, EN guard
+                color: teal
+              - type: step
+                id: import_and_fft
+                label: Import RIS and trigger background fetch
+                sub: "LVM_SETITEMSTATE + guarded TreeView"
+                color: teal
+                note:
+                  side: right
+                  text: "Automates built-in Find Full Text only\nNever bypasses Cloudflare or CAPTCHA"
+
+  - id: phase_verify
+    title: "Phase 3: PDF Verification & Missing-DOI Report (Pure Go Tier 0)"
+    subtitle: Read-only verification and actionable follow-up report with clickable DOI links
+    color: charcoal
+    nodes:
+      - type: step
+        id: verify_pdfs
+        label: Verify PDF magic header and file size
+        sub: "list-pdfs (%PDF- check, drop HTML)"
+        color: slate
+      - type: step
+        id: build_diff
+        label: Diff RIS and emit missing-DOI report
+        sub: "diff (hit rate, PDFs & doi.org URLs)"
+        color: amber
+        note:
+          side: right
+          text: "Zero-dep Go core benchmarks\nRIS 83.6 MB/s | BibTeX 81.7 MB/s"
+      - type: end
+        id: end

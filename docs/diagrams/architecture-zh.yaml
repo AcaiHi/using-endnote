@@ -1,0 +1,90 @@
+title: using-endnote 混合架構與批次抓取工作流程
+theme: clean
+lang: zh
+legend: true
+phases:
+  - id: phase_prep
+    title: 階段一：環境預檢與書目整備（純 Go Tier 0）
+    subtitle: 零依賴跨平台核心負責探測環境、轉檔與出版社分布預警
+    color: slate
+    nodes:
+      - type: start
+        id: start
+      - type: step
+        id: run_doctor
+        label: 檢查本機環境與衝突進程
+        sub: "endnote-ctl doctor（4 路徑與進程檢查）"
+        color: slate
+      - type: choice
+        id: input_format
+        label: 書目輸入為何種格式？
+        merge: true
+        branches:
+          - guard: "[BibTeX (.bib)]"
+            nodes:
+              - type: step
+                id: run_bib2ris
+                label: 轉換 BibTeX 為標準 UTF-8 RIS
+                sub: "endnote-ctl bib2ris（保留機構作者）"
+                color: blue
+          - guard: "[RIS (.ris)]"
+            nodes:
+              - type: step
+                id: run_inspect
+                label: 檢查 RIS 語法與出版社分布
+                sub: "inspect-ris（偵測 Elsevier 並預警）"
+                color: teal
+
+  - id: phase_uia
+    title: 階段二：非侵入式桌面抓取（Windows UIA 橋接 Tier 1）
+    subtitle: 不動既有個人 .enl 與登錄檔、不搶前景滑鼠鍵盤
+    color: teal
+    nodes:
+      - type: choice
+        id: exec_mode
+        label: 選擇執行模式？
+        merge: true
+        branches:
+          - guard: "[--dry-run 預檢]"
+            nodes:
+              - type: step
+                id: dry_run_done
+                label: 回報出版社預檢並略過啟動
+                sub: 跨平台可執行、無須 --library 參數
+                color: slate
+          - guard: "[Windows 批次抓取]"
+            nodes:
+              - type: step
+                id: launch_endnote
+                label: 啟動 EndNote 並建立隔離資料庫
+                sub: 無參數啟動、關更新窗、驗證英文介面
+                color: teal
+              - type: step
+                id: import_and_fft
+                label: 匯入 RIS 並執行背景全選抓取
+                sub: "LVM_SETITEMSTATE 全選 + 輪詢狀態樹"
+                color: teal
+                note:
+                  side: right
+                  text: "僅呼叫合法內建 Find Full Text\n嚴禁繞過 Cloudflare 或驗證碼"
+
+  - id: phase_verify
+    title: 階段三：PDF 驗證與未命中清單交付（純 Go Tier 0）
+    subtitle: 唯讀核驗下載檔案並產出可行動的瀏覽器補抓 DOI 清單
+    color: charcoal
+    nodes:
+      - type: step
+        id: verify_pdfs
+        label: 掃描並驗證 PDF 檔頭與大小
+        sub: "list-pdfs（核驗 %PDF-、排除 HTML 頁）"
+        color: slate
+      - type: step
+        id: build_diff
+        label: 比對原始 RIS 與產出未命中報表
+        sub: "diff（輸出命中率與 doi.org 補抓連結）"
+        color: amber
+        note:
+          side: right
+          text: "零依賴 Go 核心實測\nRIS 83.6 MB/s / BibTeX 81.7 MB/s"
+      - type: end
+        id: end
