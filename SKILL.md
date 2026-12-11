@@ -25,11 +25,11 @@ description: 在 Windows 上以 pywinauto 與 Win32 訊息非侵入式操控本�
 2. **預檢 `.ris`**：執行 `find_full_text.py --dry-run <file.ris>` 檢視條目數、UTF-8 編碼與 DOI 出版社分布。若清單幾乎全為 Elsevier (`10.1016/`)，先提醒使用者 EndNote 對 ScienceDirect 多半只回傳 `Found URL` 而非 `Found PDF`（見下方「出版社命中率邊界」），確認是否仍要執行或直接改由使用者在瀏覽器下載。
 3. **執行批次抓取**：
    ```bash
-   python "$SKILL/scripts/find_full_text.py" refs.ris --library "D:\work\endnote\batch.enl" --out-dir "D:\work\fulltext"
+   python "$SKILL/scripts/find_full_text.py" refs.ris --library "./endnote/batch.enl" --out-dir "./fulltext"
    ```
    - 腳本全程走 UIA `invoke()` 與 Win32 `SendMessageW`／`LVM_SETITEMSTATE`，**不搶滑鼠鍵盤、不修改使用者既有 `.enl` 也不動登錄檔**；過程中桌面上會出現 EndNote 視窗，完成後自動關閉。
    - **千萬不要**直接把 `.enl` 路徑當作 `EndNote.exe` 命令列參數傳入（中文路徑或既有鎖定會導致啟動卡住）；腳本一律無參數啟動後再透過介面建立或開啟資料庫。
-4. **檢驗與交付**：以 `python "$SKILL/scripts/list_pdfs.py" "D:\work\endnote\batch.enl"`（或指定 `--out-dir` 目錄）確認每份 PDF 檔頭合法（`%PDF-`）並列出大小與出版社統計，回報成功下載之全文路徑，並對未命中條目一併說明出版社限制（如 Elsevier `Found URL`）。
+4. **檢驗與交付**：以 `python "$SKILL/scripts/list_pdfs.py" "./endnote/batch.enl"`（或指定 `--out-dir` 目錄）確認每份 PDF 檔頭合法（`%PDF-`）並列出大小與出版社統計，回報成功下載之全文路徑，並對未命中條目一併說明出版社限制（如 Elsevier `Found URL`）。
 
 ## 腳本（直接執行，不用讀）
 

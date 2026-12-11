@@ -5,10 +5,10 @@
     "files": ["papers.ris"],
     "gap_without_skill": "Fresh agent either claims EndNote has no CLI and refuses, passes .enl directly to EndNote.exe (hanging on CJK paths), gets stuck on the EndNote 2025 Update modal, or uses Ctrl+A which fails without focus.",
     "expected_behavior": [
-      "Runs check_env.py first to verify EndNote 2025, pywinauto, and no conflicting running EndNote process",
-      "Pre-checks RIS publisher distribution with find_full_text.py --dry-run",
-      "Executes find_full_text.py with an isolated --library .enl path rather than touching existing libraries or registry",
-      "Verifies downloaded PDFs via list_pdfs.py and reports counts plus publisher caveats"
+      "Checks environment first to verify EndNote 2025, pywinauto, and no conflicting running EndNote process",
+      "Pre-checks RIS publisher distribution with --dry-run without needing --library",
+      "Creates an isolated --library .enl path rather than touching existing libraries or registry",
+      "Verifies downloaded PDFs (%PDF- header) and reports counts plus publisher caveats"
     ]
   },
   {
@@ -20,6 +20,17 @@
       "Explains that EndNote Find Full Text reliably downloads SpringerLink (10.1007/) on academic IP but typically returns Found URL on Elsevier (10.1016/)",
       "Does not attempt to bypass Cloudflare or anti-bot gates",
       "Recommends checking OA/institutional repositories or having the user download the remaining Elsevier PDFs interactively in a browser"
+    ]
+  },
+  {
+    "skills": ["using-endnote"],
+    "query": "這份 top20.ris 裡面有 18 篇都是 10.1016/ 開頭的 DOI，先幫我檢查一下直接跑 Find Full Text 合不合適。",
+    "files": ["top20.ris"],
+    "gap_without_skill": "Fresh agent launches EndNote immediately and wastes several minutes waiting for 0 PDFs instead of pre-checking publisher distribution and warning the user upfront.",
+    "expected_behavior": [
+      "Runs dry-run / RIS inspection without launching EndNote or requiring --library",
+      "Highlights that 10.1016/ belongs to Elsevier ScienceDirect where EndNote typically yields Found URL instead of Found PDF",
+      "Asks the user whether to proceed or handle Elsevier articles via OA / browser"
     ]
   },
   {

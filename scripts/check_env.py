@@ -3,44 +3,13 @@
 
 import os
 import platform
-import subprocess
 import sys
 
-DEFAULT_ENDNOTE_PATHS = [
-    r"C:\Program Files (x86)\EndNote 2025\EndNote.exe",
-    r"C:\Program Files\EndNote 2025\EndNote.exe",
-    r"C:\Program Files (x86)\EndNote 21\EndNote.exe",
-    r"C:\Program Files\EndNote 21\EndNote.exe",
-]
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
 
-
-def find_endnote_exe() -> str | None:
-    env_path = os.environ.get("ENDNOTE_EXE")
-    if env_path and os.path.isfile(env_path):
-        return env_path
-    for p in DEFAULT_ENDNOTE_PATHS:
-        if os.path.isfile(p):
-            return p
-    return None
-
-
-def find_running_endnote() -> list[str]:
-    try:
-        out = subprocess.check_output(
-            ["tasklist", "/FI", "IMAGENAME eq EndNote.exe", "/FO", "CSV", "/NH"],
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-    except Exception:
-        return []
-    pids = []
-    for line in out.splitlines():
-        if "EndNote.exe" in line:
-            parts = [s.strip('"') for s in line.split(",")]
-            if len(parts) >= 2:
-                pids.append(f"PID={parts[1]}")
-    return pids
+from env_utils import find_endnote_exe, find_running_endnote  # noqa: E402
 
 
 def main() -> int:

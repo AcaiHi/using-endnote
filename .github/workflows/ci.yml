@@ -24,4 +24,41 @@ jobs:
           python-version: "3.11"
 
       - name: Compile Python scripts
-        run: python -m py_compile scripts/check_env.py scripts/find_full_text.py scripts/list_pdfs.py
+        run: python -m py_compile scripts/env_utils.py scripts/check_env.py scripts/find_full_text.py scripts/list_pdfs.py
+
+      - name: Verify --dry-run and path discovery regression
+        run: |
+          python -c "
+          import os, subprocess, sys, tempfile
+          from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          from env_utils import find_endnote_exe, is_valid_pdf
+
+          # 1. Verify --dry-run works without --library
+          with tempfile.TemporaryDirectory() as td:
+              ris = Path(td) / 'sample.ris'
+              ris.write_text('TY  - JOUR\nTI  - Test\nDO  - 10.1007/s001\nER  -\nTY  - JOUR\nDO  - 10.1016/j.001\nER  -\n', encoding='utf-8')
+              res = subprocess.run([sys.executable, 'scripts/find_full_text.py', '--dry-run', str(ris)], capture_output=True, text=True)
+              assert res.returncode == 0, res.stderr
+              assert '2 records' in res.stdout and 'Elsevier' in res.stdout, res.stdout
+
+              # Missing --library without --dry-run returns exit 2
+              res2 = subprocess.run([sys.executable, 'scripts/find_full_text.py', str(ris)], capture_output=True, text=True)
+              assert res2.returncode == 2, f'expected 2, got {res2.returncode}'
+
+              # 2. Verify unified 4-path + ENDNOTE_EXE discovery
+              fake_exe = Path(td) / 'EndNote.exe'
+              fake_exe.write_bytes(b'MZ')
+              assert find_endnote_exe({'ENDNOTE_EXE': str(fake_exe)}) == str(fake_exe)
+              p64 = r'C:\Program Files\EndNote 21\EndNote.exe'
+              assert find_endnote_exe({}, exists_fn=lambda p: p == p64) == p64
+
+              # 3. Verify PDF validation
+              good_pdf = Path(td) / 'ok.pdf'
+              good_pdf.write_bytes(b'%PDF-1.7' + b'0' * 2048)
+              bad_pdf = Path(td) / 'html.pdf'
+              bad_pdf.write_bytes(b'<html>403</html>' + b'0' * 2048)
+              assert is_valid_pdf(str(good_pdf)) is True
+              assert is_valid_pdf(str(bad_pdf)) is False
+          print('Python regression checks passed.')
+          "
