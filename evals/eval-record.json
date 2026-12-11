@@ -1,0 +1,81 @@
+[
+  {
+    "id": "EV-01",
+    "hypothesis_id": "H1",
+    "change_type": "fix",
+    "eval_method": "regression",
+    "target": "src/main.go, scripts/uia_bridge.py",
+    "scenario": "Run `--dry-run` without `--library`, verify unified 4-path + `ENDNOTE_EXE` discovery, and ensure guarded UIA polling replaces raw `[0]` indexing and fixed blind sleeps.",
+    "edge_case": true,
+    "assertions": [
+      "`endnote-ctl run <file.ris> --dry-run` exits 0 without `--library` regardless of flag order",
+      "`endnote-ctl run <file.ris>` without `--dry-run` or `--library` exits 2 with a clear diagnostic",
+      "Unified 4-path + `ENDNOTE_EXE` probe resolves custom overrides and 64-bit EndNote 21 installs consistently",
+      "UIA bridge validates English UI menus upfront and dismisses confirmation dialogs on shutdown"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 1,
+      "notes": "v0.1.0 `find_full_text.py --dry-run sample.ris` exited with code 2 (`the following arguments are required: --library`), and `find_full_text.py` hardcoded a single x86 EndNote 2025 path instead of the 4 paths used by `check_env.py`."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 1,
+      "notes": "Verified in PR #2 Python CI regression and PR #6 Go `TestInspectRISAndRunDryRunCLI` + `TestDiscoverEndNotePriority` on both Ubuntu and Windows."
+    },
+    "verdict": "ship",
+    "rationale": "Eliminates a P0 CLI documentation mismatch and keeps environment probing consistent across every command."
+  },
+  {
+    "id": "EV-02",
+    "hypothesis_id": "H2",
+    "change_type": "extract",
+    "eval_method": "regression",
+    "target": "src/internal/ris/, src/internal/pdf/, src/main.go",
+    "scenario": "Convert BibTeX with corporate authors and nested braces into UTF-8 RIS, inspect publisher mix, verify `%PDF-` magic headers (rejecting HTML stubs), and build a missing-DOI diff report.",
+    "edge_case": true,
+    "assertions": [
+      "`bib2ris` preserves corporate authors containing `and` inside braces and round-trips cleanly through `ParseBytes`",
+      "`list-pdfs` rejects HTML/Cloudflare stubs and files under 1024 bytes while estimating page counts accurately",
+      "`diff` matches PDFs by DOI, normalized title, or author+year and emits clickable `https://doi.org/...` links for missing records"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 4,
+      "notes": "v0.1.0 had no `bib2ris` or `diff` command; users had to write ad-hoc Python scripts to convert `.bib` and manually cross-check downloaded hash-named PDFs against source `.ris` DOIs."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 2,
+      "notes": "`go test -race -cover ./...` passed on Ubuntu and Windows with 82.4% total statement coverage (92.9% `internal/ris`, 85.7% `internal/pdf`); benchmarks measured 83.58 MB/s RIS parsing and 81.73 MB/s BibTeX conversion. Also caught and fixed an off-by-one page-count bug in `InspectFile`."
+    },
+    "verdict": "ship",
+    "rationale": "Moves all deterministic bibliography and reporting workflows into a zero-dependency cross-platform Go binary."
+  },
+  {
+    "id": "EV-03",
+    "hypothesis_id": "H3",
+    "change_type": "guard",
+    "eval_method": "ablation",
+    "target": "SKILL.md, README.md, README.en.md, docs/diagrams/, evals/evals.json",
+    "scenario": "Validate de-identification, bilingual documentation parity, compliance guardrails, and strict-UML pure-vector architecture diagrams.",
+    "edge_case": false,
+    "assertions": [
+      "Zero personal names, zero local absolute user paths, zero Emoji, zero Mermaid blocks, and clean single-contributor commit history",
+      "`actflow check --strict-uml` reports 0 errors and 0 warnings on both `architecture-zh.yaml` and `architecture-en.yaml`",
+      "SKILL.md specifies full cross-platform binary paths, English-UI guardrails, and clear negative trigger boundaries"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 0,
+      "notes": "Original skill contained a personal name in `evals/evals.json`, drive-specific example paths in `SKILL.md`, and lacked README, CHANGELOG, LICENSE, and architecture diagrams."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 0,
+      "notes": "Both `architecture-zh.yaml` and `architecture-en.yaml` passed `actflow v1.1.0 --strict-uml` with 0 errors and 0 warnings; rendered 2x PNGs visually verified; full repository regex scan returned 0 sensitive hits."
+    },
+    "verdict": "ship",
+    "rationale": "Meets open-source portfolio quality standards with clear compliance boundaries and verifiable artifacts."
+  }
+]
