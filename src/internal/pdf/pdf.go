@@ -20,10 +20,9 @@ const (
 )
 
 var (
-	pdfMagic      = []byte("%PDF-")
-	rePageObj     = regexp.MustCompile(`/Type\s*/Page\b`)
-	rePagesObj    = regexp.MustCompile(`/Type\s*/Pages\b`)
-	pubKeywords   = []string{
+	pdfMagic    = []byte("%PDF-")
+	rePageObj   = regexp.MustCompile(`/Type\s*/Page\b`)
+	pubKeywords = []string{
 		"elsevier",
 		"sciencedirect",
 		"springer",
@@ -140,10 +139,8 @@ func InspectFile(path string) PDFInfo {
 	}
 	sample := buf[:n]
 
-	// Estimate page count via PDF page object markers (excluding /Type /Pages).
-	pageMatches := len(rePageObj.FindAllIndex(sample, -1))
-	pagesMatches := len(rePagesObj.FindAllIndex(sample, -1))
-	if est := pageMatches - pagesMatches; est > 0 {
+	// Estimate page count via PDF page object markers (\b excludes /Type /Pages).
+	if est := len(rePageObj.FindAllIndex(sample, -1)); est > 0 {
 		info.Pages = est
 	}
 

@@ -7,3 +7,6 @@ __pycache__/
 .pytest_cache/
 *.enl
 *.Data/
+coverage
+coverage.out
+*.out
