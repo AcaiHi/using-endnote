@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Non-intrusive EndNote 2025 automation: create isolated .enl, import .ris, run Find Full Text."""
+"""Minimal Windows UIA/Win32 bridge for EndNote 2025 Find Full Text.
+
+Invoked by `endnote-ctl run` on Windows after Go handles RIS pre-checking,
+environment discovery, and post-run PDF/DOI diff reporting.
+"""
 
 import argparse
 import ctypes
 import glob
 import os
-import re
 import shutil
 import struct
 import subprocess
@@ -13,30 +16,19 @@ import sys
 import threading
 import time
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-if SCRIPT_DIR not in sys.path:
-    sys.path.insert(0, SCRIPT_DIR)
-
-from env_utils import (  # noqa: E402
-    DEFAULT_ENDNOTE_PATHS,
-    find_endnote_exe,
-    has_running_endnote,
-    is_valid_pdf,
-)
-
 # Win32 window message constants
 WM_CLOSE = 0x0010
 WM_COMMAND = 0x0111
 SW_MAXIMIZE = 3
 
-# Win32 SysListView32 message & state constants
+# Win32 SysListView32 constants
 LVM_GETITEMCOUNT = 0x1004
 LVM_SETITEMSTATE = 0x102B
 LVM_GETSELECTEDCOUNT = 0x1032
 LVIF_STATE = 0x0008
 LVIS_SELECTED = 0x0002
 
-# Process memory access flags for cross-process LVM_SETITEMSTATE
+# Cross-process virtual memory access flags
 PROCESS_VM_OPERATION = 0x0008
 PROCESS_VM_READ = 0x0010
 PROCESS_VM_WRITE = 0x0020
@@ -45,51 +37,18 @@ MEM_COMMIT_RESERVE = 0x3000
 MEM_RELEASE = 0x8000
 PAGE_READWRITE = 0x04
 
-# EndNote 2025 Import File dialog (#32770) control IDs
+# EndNote 2025 dialog control IDs
 CID_IMPORT_OK = 1
 CID_IMPORT_CHOOSE = 1097
 CID_IMPORT_OPTION_COMBO = 1124
 CID_IMPORT_TEXT_TRANSLATION_COMBO = 1127
 CID_OPEN_FILE_EDIT = 1148
-
-# New Reference Library dialog UIA automation IDs
 AID_SAVE_FILENAME_EDIT = "1001"
 AID_SAVE_BUTTON = "1"
 
-DOI_PUBLISHER_PREFIXES = {
-    "10.1007/": "Springer",
-    "10.1016/": "Elsevier",
-    "10.1109/": "IEEE",
-    "10.1145/": "ACM",
-    "10.1080/": "Taylor&Francis",
-    "10.1287/": "INFORMS",
-    "10.1111/": "Wiley",
-    "10.1002/": "Wiley",
-}
-
-
-def inspect_ris_files(ris_paths: list[str]) -> dict:
-    total_records = 0
-    dois: list[str] = []
-    publishers: dict[str, int] = {}
-    for p in ris_paths:
-        with open(p, encoding="utf-8-sig") as fh:
-            text = fh.read()
-        total_records += len(re.findall(r"^TY  -", text, re.M))
-        for doi in re.findall(r"^DO  -\s*(.+)$", text, re.M):
-            d = doi.strip()
-            dois.append(d)
-            pub = "Other"
-            for pref, name in DOI_PUBLISHER_PREFIXES.items():
-                if d.startswith(pref):
-                    pub = name
-                    break
-            publishers[pub] = publishers.get(pub, 0) + 1
-    return {"records": total_records, "dois": len(dois), "publishers": publishers}
-
 
 def wait_until(predicate, timeout_s: float, interval_s: float = 0.25):
-    """Poll predicate until it returns a truthy value or timeout expires."""
+    """Poll predicate until truthy or timeout expires."""
     deadline = time.monotonic() + timeout_s
     while True:
         result = predicate()
@@ -100,7 +59,18 @@ def wait_until(predicate, timeout_s: float, interval_s: float = 0.25):
         time.sleep(interval_s)
 
 
-def run_endnote_pipeline(
+def is_valid_pdf(path: str) -> bool:
+    try:
+        if os.path.getsize(path) < 1024:
+            return False
+        with open(path, "rb") as fh:
+            return fh.read(5) == b"%PDF-"
+    except OSError:
+        return False
+
+
+def run_bridge(
+    endnote_exe: str,
     ris_paths: list[str],
     enl_path: str,
     out_dir: str | None,
@@ -108,17 +78,8 @@ def run_endnote_pipeline(
     overwrite: bool,
     keep_open: bool,
 ) -> int:
-    exe = find_endnote_exe()
-    if not exe:
-        checked = ", ".join(DEFAULT_ENDNOTE_PATHS)
-        print(
-            f"[ERROR] EndNote executable not found (checked ENDNOTE_EXE and: {checked}).",
-            file=sys.stderr,
-        )
-        return 1
-
-    if has_running_endnote():
-        print("[ERROR] EndNote.exe is already running. Close EndNote first so your open library is not disturbed.", file=sys.stderr)
+    if not os.path.isfile(endnote_exe):
+        print(f"[ERROR] EndNote executable not found: {endnote_exe}", file=sys.stderr)
         return 1
 
     enl_abs = os.path.abspath(enl_path)
@@ -156,16 +117,14 @@ def run_endnote_pipeline(
     u32.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_ssize_t, ctypes.c_ssize_t]
     u32.SendMessageW.restype = ctypes.c_ssize_t
 
-    # Launch EndNote with NO arguments (passing CJK .enl path on CLI can hang startup)
-    proc = subprocess.Popen([exe])
-    print(f"Launched EndNote (PID={proc.pid}, exe={exe})", flush=True)
+    # Launch EndNote with no arguments (passing CJK .enl path on CLI can hang startup)
+    proc = subprocess.Popen([endnote_exe])
+    print(f"Launched EndNote (PID={proc.pid})", flush=True)
 
     def find_main_window():
         for w in Desktop(backend="win32").windows():
             try:
-                t = w.window_text()
-                cn = w.class_name()
-                if "EndNote" in t and w.is_visible() and cn.startswith("Afx:"):
+                if "EndNote" in w.window_text() and w.is_visible() and w.class_name().startswith("Afx:"):
                     return (w.process_id(), w.handle)
             except Exception:
                 pass
@@ -190,9 +149,9 @@ def run_endnote_pipeline(
             try:
                 if w.is_visible() and w.handle != main_hwnd and "Update" in w.window_text():
                     u_upd = UIAWrapper(UIAElementInfo(w.handle))
-                    for b in u_upd.descendants(control_type="Button"):
-                        if any(k in b.window_text() for k in ("Cancel", "Remind", "Ignore", "Close", "Skip")):
-                            b.invoke()
+                    for btn in u_upd.descendants(control_type="Button"):
+                        if any(k in btn.window_text() for k in ("Cancel", "Remind", "Ignore", "Close", "Skip")):
+                            btn.invoke()
                             time.sleep(0.5)
                             break
             except Exception:
@@ -233,8 +192,7 @@ def run_endnote_pipeline(
         if ctrl is None:
             visible = sorted({text for text, _l, _t, _c in list_menu_items() if text})
             raise RuntimeError(
-                f"Timed out waiting for menu item {label!r} after {timeout_s:.1f}s. "
-                f"Visible menu items: {visible[:15]}"
+                f"Timed out waiting for menu item {label!r} after {timeout_s:.1f}s. Visible: {visible[:15]}"
             )
         return ctrl
 
@@ -250,9 +208,7 @@ def run_endnote_pipeline(
 
         ctrl = wait_until(_probe, timeout_s=timeout_s, interval_s=0.25)
         if ctrl is None:
-            raise RuntimeError(
-                f"Timed out waiting for {control_type} with automation_id={automation_id!r}."
-            )
+            raise RuntimeError(f"Timed out waiting for {control_type} automation_id={automation_id!r}.")
         return ctrl
 
     def wait_for_dialog(exclude_handles: set[int], timeout_s: float = 12.0):
@@ -301,12 +257,10 @@ def run_endnote_pipeline(
         wait_until(_closed_or_dismiss, timeout_s=8.0, interval_s=0.5)
 
     try:
-        # Allow initial modals a brief window to surface, then dismiss and maximize
         time.sleep(2.0)
         dismiss_modals()
         u32.ShowWindow(main_hwnd, SW_MAXIMIZE)
 
-        # Guard: verify English UI menu labels early instead of failing deep inside import steps
         def _has_english_ui():
             names = {text for text, _l, _t, _c in list_menu_items()}
             if "File" in names or "References" in names:
@@ -317,9 +271,8 @@ def run_endnote_pipeline(
         if not wait_until(_has_english_ui, timeout_s=10.0, interval_s=0.5):
             visible = sorted({text for text, _l, _t, _c in list_menu_items() if text})
             raise RuntimeError(
-                "Could not detect English EndNote UI ('File' / 'References' menu or 'Create a new library' button). "
-                "using-endnote currently supports English EndNote 2025 UI only. "
-                f"Detected menu items: {visible[:15]}"
+                "English EndNote UI not detected ('File'/'References' menu missing). "
+                f"Currently only English EndNote 2025 UI is supported. Detected: {visible[:15]}"
             )
 
         # Step 1: Create isolated .enl library
@@ -328,20 +281,16 @@ def run_endnote_pipeline(
         if create_btns:
             threading.Thread(target=create_btns[0].invoke, daemon=True).start()
         else:
-            file_item = wait_for_menu_item("File", timeout_s=10.0)
-            threading.Thread(target=file_item.invoke, daemon=True).start()
-            new_item = wait_for_menu_item("New...", timeout_s=10.0)
-            threading.Thread(target=new_item.invoke, daemon=True).start()
+            threading.Thread(target=wait_for_menu_item("File").invoke, daemon=True).start()
+            threading.Thread(target=wait_for_menu_item("New...").invoke, daemon=True).start()
 
         save_dlg = wait_for_dialog({main_hwnd}, timeout_s=12.0)
         if not save_dlg:
             raise RuntimeError("New Reference Library dialog did not appear.")
 
         u_dlg = UIAWrapper(UIAElementInfo(save_dlg.handle))
-        edit_box = wait_for_control(u_dlg, "Edit", AID_SAVE_FILENAME_EDIT, timeout_s=8.0)
-        edit_box.set_edit_text(enl_abs)
-        save_btn = wait_for_control(u_dlg, "Button", AID_SAVE_BUTTON, timeout_s=8.0)
-        save_btn.invoke()
+        wait_for_control(u_dlg, "Edit", AID_SAVE_FILENAME_EDIT).set_edit_text(enl_abs)
+        wait_for_control(u_dlg, "Button", AID_SAVE_BUTTON).invoke()
 
         if not wait_until(lambda: os.path.exists(enl_abs), timeout_s=15.0, interval_s=0.5):
             raise RuntimeError(f"Failed to create library file: {enl_abs}")
@@ -354,12 +303,9 @@ def run_endnote_pipeline(
         # Step 2: Import each .ris file via File -> Import -> File...
         for ris in ris_paths:
             ris_abs = os.path.abspath(ris)
-            file_it = wait_for_menu_item("File", timeout_s=10.0)
-            threading.Thread(target=file_it.invoke, daemon=True).start()
-            imp_it = wait_for_menu_item("Import", timeout_s=10.0)
-            threading.Thread(target=imp_it.invoke, daemon=True).start()
-            file_sub = wait_for_menu_item("File...", timeout_s=10.0)
-            threading.Thread(target=file_sub.invoke, daemon=True).start()
+            threading.Thread(target=wait_for_menu_item("File").invoke, daemon=True).start()
+            threading.Thread(target=wait_for_menu_item("Import").invoke, daemon=True).start()
+            threading.Thread(target=wait_for_menu_item("File...").invoke, daemon=True).start()
 
             imp_dlg = app_w32.window(title="Import File", class_name="#32770")
             imp_dlg.wait("exists", timeout=12)
@@ -382,8 +328,7 @@ def run_endnote_pipeline(
                 raise RuntimeError("Choose File dialog did not appear.")
 
             open_w = app_w32.window(handle=open_dlg.handle)
-            fe = open_w.child_window(control_id=CID_OPEN_FILE_EDIT, class_name="Edit")
-            fe.set_edit_text(ris_abs)
+            open_w.child_window(control_id=CID_OPEN_FILE_EDIT, class_name="Edit").set_edit_text(ris_abs)
             u32.PostMessageW(open_dlg.handle, WM_COMMAND, 1, 0)
             wait_until(lambda: not open_w.exists(), timeout_s=8.0, interval_s=0.25)
 
@@ -396,18 +341,17 @@ def run_endnote_pipeline(
         # Step 3: Select all imported rows via cross-process LVM_SETITEMSTATE
         mw = app_w32.window(handle=main_hwnd)
 
-        def _find_populated_listview():
+        def _find_populated_lv():
             for c in mw.descendants():
                 try:
                     if c.class_name() == "SysListView32" and c.is_visible():
-                        cnt = u32.SendMessageW(c.handle, LVM_GETITEMCOUNT, 0, 0)
-                        if cnt > 0:
+                        if u32.SendMessageW(c.handle, LVM_GETITEMCOUNT, 0, 0) > 0:
                             return c
                 except Exception:
                     pass
             return None
 
-        lv = wait_until(_find_populated_listview, timeout_s=12.0, interval_s=0.5)
+        lv = wait_until(_find_populated_lv, timeout_s=12.0, interval_s=0.5)
         if lv is None:
             raise RuntimeError("No references found in EndNote ListView after import.")
 
@@ -425,28 +369,19 @@ def run_endnote_pipeline(
         finally:
             k32.VirtualFreeEx(hp, mem, 0, MEM_RELEASE)
             k32.CloseHandle(hp)
-        sel = wait_until(
-            lambda: u32.SendMessageW(lv.handle, LVM_GETSELECTEDCOUNT, 0, 0),
-            timeout_s=5.0,
-            interval_s=0.25,
-        ) or 0
+        sel = wait_until(lambda: u32.SendMessageW(lv.handle, LVM_GETSELECTEDCOUNT, 0, 0), timeout_s=5.0) or 0
         print(f"Selected {sel}/{cnt} references", flush=True)
 
         # Step 4: References -> Find Full Text -> Find Full Text
-        ref_it = wait_for_menu_item("References", timeout_s=10.0)
-        threading.Thread(target=ref_it.invoke, daemon=True).start()
-
-        fft_parent = wait_for_menu_item("Find Full Text", timeout_s=10.0, pick_rightmost=False)
-        threading.Thread(target=fft_parent.invoke, daemon=True).start()
+        threading.Thread(target=wait_for_menu_item("References").invoke, daemon=True).start()
+        threading.Thread(target=wait_for_menu_item("Find Full Text", pick_rightmost=False).invoke, daemon=True).start()
 
         def _find_submenu_fft():
             matches = sorted(
                 [(left, ctrl) for text, left, _t, ctrl in list_menu_items() if text == "Find Full Text"],
                 key=lambda item: item[0],
             )
-            if len(matches) >= 2:
-                return matches[-1][1]
-            return None
+            return matches[-1][1] if len(matches) >= 2 else None
 
         fft_sub = wait_until(_find_submenu_fft, timeout_s=8.0, interval_s=0.35)
         if fft_sub is None:
@@ -456,19 +391,17 @@ def run_endnote_pipeline(
         close_popups()
 
         # Step 5: Poll TreeView until Searching... finishes
-        def _find_fft_treeview():
+        def _find_fft_tv():
             for c in mw.descendants():
                 try:
                     if c.class_name() == "SysTreeView32" and c.is_visible():
-                        roots = [r.text() for r in c.roots()]
-                        if any("Find Full Text" in r for r in roots):
+                        if any("Find Full Text" in r.text() for r in c.roots()):
                             return c
                 except Exception:
                     pass
             return None
 
-        tv = wait_until(_find_fft_treeview, timeout_s=15.0, interval_s=0.5)
-
+        tv = wait_until(_find_fft_tv, timeout_s=15.0, interval_s=0.5)
         t0 = time.monotonic()
         seen_fft = False
         final_kids: list[str] = []
@@ -507,10 +440,6 @@ def run_endnote_pipeline(
                     idx += 1
                 shutil.copy2(p, dst)
                 print(f"  Copied -> {dst} ({os.path.getsize(dst) // 1024} KB)", flush=True)
-        else:
-            for p in valid_pdfs:
-                print(f"  PDF: {p} ({os.path.getsize(p) // 1024} KB)", flush=True)
-
         return 0
     finally:
         if not keep_open:
@@ -520,38 +449,18 @@ def run_endnote_pipeline(
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Automate EndNote 2025 RIS import and Find Full Text.")
-    parser.add_argument("ris_files", nargs="+", help="One or more UTF-8 .ris files to import.")
-    parser.add_argument(
-        "--library",
-        default=None,
-        help="Path for the isolated .enl library to create (required unless --dry-run is set).",
-    )
+    parser = argparse.ArgumentParser(description="Minimal Windows UIA bridge for EndNote 2025 Find Full Text.")
+    parser.add_argument("--endnote-exe", required=True, help="Resolved path to EndNote.exe.")
+    parser.add_argument("--library", required=True, help="Path for isolated .enl library.")
     parser.add_argument("--out-dir", default=None, help="Optional directory to copy verified PDFs into.")
-    parser.add_argument("--timeout", type=int, default=360, help="Max seconds to wait for Find Full Text (default: 360).")
-    parser.add_argument("--overwrite", action="store_true", help="Remove existing --library .enl/.Data before creating.")
+    parser.add_argument("--timeout", type=int, default=360, help="Max seconds to wait for Find Full Text.")
+    parser.add_argument("--overwrite", action="store_true", help="Replace existing --library .enl/.Data.")
     parser.add_argument("--keep-open", action="store_true", help="Leave EndNote open when finished.")
-    parser.add_argument("--dry-run", action="store_true", help="Only inspect RIS record count and DOI publisher breakdown.")
+    parser.add_argument("ris_files", nargs="+", help="UTF-8 .ris files to import.")
     args = parser.parse_args(argv)
 
-    for p in args.ris_files:
-        if not os.path.isfile(p):
-            print(f"[ERROR] RIS file not found: {p}", file=sys.stderr)
-            return 1
-
-    summary = inspect_ris_files(args.ris_files)
-    print(f"RIS pre-check: {summary['records']} records, {summary['dois']} DOIs, publishers={summary['publishers']}", flush=True)
-    if summary["publishers"].get("Elsevier", 0) > 0:
-        print("[NOTE] Elsevier (10.1016/) DOIs typically return 'Found URL' rather than 'Found PDF' in EndNote Find Full Text.", flush=True)
-
-    if args.dry_run:
-        return 0
-
-    if not args.library:
-        print("[ERROR] --library is required unless --dry-run is specified.", file=sys.stderr)
-        return 2
-
-    return run_endnote_pipeline(
+    return run_bridge(
+        endnote_exe=args.endnote_exe,
         ris_paths=args.ris_files,
         enl_path=args.library,
         out_dir=args.out_dir,

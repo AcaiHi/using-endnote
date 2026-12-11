@@ -1,6 +1,6 @@
 # EndNote 2025 UIA / Win32 Automation Notes
 
-Only read this reference when maintaining or debugging `scripts/find_full_text.py` after an EndNote version upgrade.
+Only read this reference when maintaining or debugging `scripts/uia_bridge.py` after an EndNote version upgrade.
 
 ## Contents
 
