@@ -90,31 +90,29 @@
 不用透過 Agent，你也可以直接在終端機操作 `endnote-ctl`（旗標放在位置參數前後皆可）：
 
 ```powershell
-$EXE = "$HOME\.claude\skills\using-endnote\bin\endnote-ctl.exe"
-
 # 1. 環境分級預檢（檢查 EndNote 2025/21 四路徑、Python/pywinauto 與衝突進程）
-& $EXE doctor
-& $EXE doctor --json
+endnote-ctl doctor
+endnote-ctl doctor --json
 
 # 2. 將 BibTeX 轉成 EndNote 相容的 UTF-8 RIS（保留機構作者內的 "and"）
-& $EXE bib2ris refs.bib -o refs.ris
+endnote-ctl bib2ris refs.bib -o refs.ris
 
 # 3. 預檢 RIS 語法、DOI 覆蓋率與出版社分布（跨平台可用，不需 --library）
-& $EXE inspect-ris refs.ris
-& $EXE run refs.ris --dry-run
+endnote-ctl inspect-ris refs.ris
+endnote-ctl run refs.ris --dry-run
 
 # 4. 在 Windows 執行非侵入式 EndNote 2025 Find Full Text 並自動輸出 JSON 差集報表
-& $EXE run refs.ris --library ".\endnote\batch.enl" --out-dir ".\fulltext" --json-report ".\endnote\report.json"
+endnote-ctl run refs.ris --library ".\endnote\batch.enl" --out-dir ".\fulltext" --json-report ".\endnote\report.json"
 
 # 5. 唯讀檢驗既有 .enl 或 PDF 資料夾（不啟動 EndNote，核驗 %PDF- 檔頭）
-& $EXE list-pdfs ".\endnote\batch.enl"
-& $EXE list-pdfs ".\endnote\batch.enl" --json
+endnote-ctl list-pdfs ".\endnote\batch.enl"
+endnote-ctl list-pdfs ".\endnote\batch.enl" --json
 
 # 6. 比對 RIS 與已下載 PDF，產出命中率與未命中 DOI 補抓清單
-& $EXE diff refs.ris --pdfs ".\endnote\batch.enl" --out ".\endnote\missing-dois.json"
+endnote-ctl diff refs.ris --pdfs ".\endnote\batch.enl" --out ".\endnote\missing-dois.json"
 
 # 查看版本
-& $EXE --version
+endnote-ctl --version
 ```
 
 完整的 `--json` 欄位規格請見 [SKILL.md](SKILL.md)。
@@ -175,20 +173,18 @@ using-endnote/
 - **Tier 0（跨平台純 Go 工具）**：無額外依賴，下載單一執行檔即可使用。
 - **Tier 1（Windows EndNote 2025 實際抓全文）**：Windows 10/11、正版授權本機 EndNote 2025（英文介面）、校園／機構合法網路、Python 3.8+ 與 `pywinauto`（`python -m pip install --user pywinauto`）。
 
-### 方式一：從 GitHub Releases 直接下載執行檔（免安裝 Go）
+### 方式一：從 GitHub Releases 下載執行檔並放入 `PATH`（免安裝 Go）
 
-1. 下載此 skill 到你的技能目錄：
-   ```bash
-   git clone https://github.com/AcaiHi/using-endnote.git ~/.claude/skills/using-endnote
-   ```
-2. 前往 [Releases](https://github.com/AcaiHi/using-endnote/releases) 下載對應作業系統的二進位檔，放入 `~/.claude/skills/using-endnote/bin/endnote-ctl`（Windows 為 `endnote-ctl.exe`）。
+1. 前往 [Releases](https://github.com/AcaiHi/using-endnote/releases) 下載對應作業系統的二進位檔，重新命名為 `endnote-ctl`（Windows 為 `endnote-ctl.exe`），放入任一已加入 `PATH` 的目錄（例如 `%USERPROFILE%\bin` 或 `~/.local/bin`）。`endnote-ctl` 已透過 `//go:embed` 內嵌最小 UIA 橋接腳本，單檔即可獨立運作（也支援 `--bridge` / `ENDNOTE_BRIDGE` 覆寫）。
+2. 如需同時作為 Agent Skill 使用，將本專案 clone 至你的 Agent 技能目錄即可。
 
-### 方式二：從原始碼自行編譯（需 Go 1.24+）
+### 方式二：從原始碼自行編譯並安裝到 `PATH`（需 Go 1.24+）
 
 ```bash
-git clone https://github.com/AcaiHi/using-endnote.git ~/.claude/skills/using-endnote
-cd ~/.claude/skills/using-endnote/src
-go build -ldflags "-s -w -X main.version=v1.0.0" -o ../bin/endnote-ctl.exe .   # macOS / Linux 省略 .exe
+git clone https://github.com/AcaiHi/using-endnote.git
+cd using-endnote/src
+# 安裝至 GOPATH/bin（確認 $(go env GOPATH)/bin 已加入 PATH）
+go build -ldflags "-s -w -X main.version=v1.0.1" -o "$(go env GOPATH)/bin/endnote-ctl" .   # Windows 請加上 .exe 副檔名
 
 # 選用：執行完整回歸測試與競態檢查
 go test -race -v ./...

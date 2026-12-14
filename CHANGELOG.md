@@ -4,6 +4,17 @@
 
 ---
 
+## [1.0.1] - 2026-12-14
+
+### Added
+- **單一執行檔 `//go:embed` 內嵌 UIA 橋接層（#9）**：將最小 Windows UIA 橋接腳本 `uia_bridge.py` 透過 `//go:embed` 內嵌進 `endnote-ctl`；當單一執行檔被放進任意 `PATH` 目錄且未指定 `--bridge` / `ENDNOTE_BRIDGE` 或旁側 `scripts/` 時，自動解壓至暫存目錄執行並於結束後清理。新增內嵌一致性、暫存解壓清理與覆寫優先序單元測試。
+
+### Changed
+- **接入共用衛生閘門（`AcaiHi/skill-ci`）**：於 `.github/workflows/ci.yml` 新增 `hygiene` job 執行 `AcaiHi/skill-ci/.github/workflows/skill-hygiene.yml@v1`（#9）。
+- **跨平台可攜 `PATH` 命令契約**：改寫 `SKILL.md`、`README.md` 與 `README.en.md`，移除個人目錄與 `& $EXE` 探測樣板，統一直接透過 `PATH` 呼叫 `endnote-ctl` 並補齊安裝至 `PATH` 指南；負觸發邊界改以能力語意表述；測試檔改用 `t.TempDir()` 取代絕對磁碟路徑。
+
+---
+
 ## [1.0.0] - 2026-12-11
 
 透過四個獨立分類 Issue 與 PR（#1/#2、#3/#4、#5/#6、#7/#8）完成全面重構、測試覆蓋與開源化，並通過 Ubuntu + Windows 雙平台 CI 與 4 平台交叉編譯驗證。

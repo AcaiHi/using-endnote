@@ -90,31 +90,29 @@ Moving all deterministic stages into Go resolved these issues and unlocked repro
 All subcommands accept flags before or after positional arguments:
 
 ```bash
-EXE="$HOME/.claude/skills/using-endnote/bin/endnote-ctl"   # endnote-ctl.exe on Windows
-
 # 1. Tiered environment check (4-path EndNote discovery, Python/pywinauto, running PIDs)
-"$EXE" doctor
-"$EXE" doctor --json
+endnote-ctl doctor
+endnote-ctl doctor --json
 
 # 2. Convert BibTeX to EndNote-ready UTF-8 RIS (preserves corporate authors with "and")
-"$EXE" bib2ris refs.bib -o refs.ris
+endnote-ctl bib2ris refs.bib -o refs.ris
 
 # 3. Pre-check RIS syntax, DOI coverage, and publisher mix (cross-platform; no --library needed)
-"$EXE" inspect-ris refs.ris
-"$EXE" run refs.ris --dry-run
+endnote-ctl inspect-ris refs.ris
+endnote-ctl run refs.ris --dry-run
 
 # 4. Run non-intrusive Windows EndNote 2025 Find Full Text + structured JSON diff report
-"$EXE" run refs.ris --library "./endnote/batch.enl" --out-dir "./fulltext" --json-report "./endnote/report.json"
+endnote-ctl run refs.ris --library "./endnote/batch.enl" --out-dir "./fulltext" --json-report "./endnote/report.json"
 
 # 5. Read-only PDF audit of an .enl library or folder (%PDF- magic-header check, no EndNote launch)
-"$EXE" list-pdfs "./endnote/batch.enl"
-"$EXE" list-pdfs "./endnote/batch.enl" --json
+endnote-ctl list-pdfs "./endnote/batch.enl"
+endnote-ctl list-pdfs "./endnote/batch.enl" --json
 
 # 6. Cross-reference RIS entries against downloaded PDFs and export missing DOI URLs
-"$EXE" diff refs.ris --pdfs "./endnote/batch.enl" --out "./endnote/missing-dois.json"
+endnote-ctl diff refs.ris --pdfs "./endnote/batch.enl" --out "./endnote/missing-dois.json"
 
 # Check version
-"$EXE" --version
+endnote-ctl --version
 ```
 
 Full `--json` field schemas are documented in [SKILL.md](SKILL.md).
@@ -175,20 +173,18 @@ using-endnote/
 - **Tier 0 (cross-platform pure Go CLI)**: Zero runtime dependencies; download the single binary.
 - **Tier 1 (live Windows EndNote 2025 fetching)**: Windows 10/11, licensed local EndNote 2025 (English UI), campus/institutional network access, Python 3.8+, and `pywinauto` (`python -m pip install --user pywinauto`).
 
-### Option 1: Download Prebuilt Binary from GitHub Releases (No Go Required)
+### Option 1: Download Prebuilt Binary from GitHub Releases into `PATH` (No Go Required)
 
-1. Clone this skill into your skills directory:
-   ```bash
-   git clone https://github.com/AcaiHi/using-endnote.git ~/.claude/skills/using-endnote
-   ```
-2. Download the matching binary from [Releases](https://github.com/AcaiHi/using-endnote/releases) and place it at `~/.claude/skills/using-endnote/bin/endnote-ctl` (`endnote-ctl.exe` on Windows).
+1. Download the matching binary from [Releases](https://github.com/AcaiHi/using-endnote/releases), rename it to `endnote-ctl` (`endnote-ctl.exe` on Windows), and place it in any directory on your `PATH` (for example `%USERPROFILE%\bin` or `~/.local/bin`). `endnote-ctl` embeds the minimal UIA bridge via `//go:embed`, so the single binary works standalone from any `PATH` directory (while still honoring `--bridge` / `ENDNOTE_BRIDGE` overrides).
+2. To also install as an Agent Skill, clone this repository into your Agent skills directory.
 
-### Option 2: Build from Source (Requires Go 1.24+)
+### Option 2: Build from Source into `PATH` (Requires Go 1.24+)
 
 ```bash
-git clone https://github.com/AcaiHi/using-endnote.git ~/.claude/skills/using-endnote
-cd ~/.claude/skills/using-endnote/src
-go build -ldflags "-s -w -X main.version=v1.0.0" -o ../bin/endnote-ctl.exe .   # omit .exe on macOS / Linux
+git clone https://github.com/AcaiHi/using-endnote.git
+cd using-endnote/src
+# Install into GOPATH/bin (ensure $(go env GOPATH)/bin is on your PATH)
+go build -ldflags "-s -w -X main.version=v1.0.1" -o "$(go env GOPATH)/bin/endnote-ctl" .   # append .exe on Windows
 
 # Optional: verify the full test suite with race detector
 go test -race -v ./...

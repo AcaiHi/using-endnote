@@ -61,14 +61,17 @@ func Run(opts RunOptions) error {
 	if !doc.PyWinAutoReady {
 		return fmt.Errorf("pywinauto is not installed; run: python -m pip install --user pywinauto")
 	}
-	if doc.BridgeScript == "" {
-		return fmt.Errorf("scripts/uia_bridge.py not found; pass --bridge or set ENDNOTE_BRIDGE")
-	}
 	if len(doc.RunningEndNotePIDs) > 0 {
 		return fmt.Errorf("EndNote.exe is already running (PIDs: %v); close it first so your open library is not disturbed", doc.RunningEndNotePIDs)
 	}
 
-	args := BuildArgs(doc.BridgeScript, doc.EndNoteExe, opts)
+	scriptPath, cleanup, err := Materialize(opts.BridgePath)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+
+	args := BuildArgs(scriptPath, doc.EndNoteExe, opts)
 	cmd := exec.Command(doc.PythonPath, args...)
 	cmd.Env = append(os.Environ(), "PYTHONIOENCODING=utf-8")
 	if opts.Stdout != nil {
