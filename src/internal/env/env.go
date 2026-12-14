@@ -8,6 +8,9 @@ import (
 	"strings"
 )
 
+// EmbeddedBridgeMarker indicates that endnote-ctl will extract its embedded uia_bridge.py on demand.
+const EmbeddedBridgeMarker = "embedded"
+
 // DefaultEndNotePaths lists the 4 standard Windows installation paths for EndNote 2025 / 21.
 var DefaultEndNotePaths = []string{
 	`C:\Program Files (x86)\EndNote 2025\EndNote.exe`,
@@ -126,7 +129,21 @@ func RunDoctor(bridgeHint string) DoctorReport {
 		Tier0Ready: true,
 	}
 
-	report.BridgeScript = ResolveBridgePath(bridgeHint)
+	explicitBridge := strings.TrimSpace(bridgeHint)
+	if explicitBridge != "" {
+		if defaultFileExists(explicitBridge) {
+			if abs, err := filepath.Abs(explicitBridge); err == nil {
+				report.BridgeScript = abs
+			} else {
+				report.BridgeScript = explicitBridge
+			}
+		}
+	} else {
+		report.BridgeScript = ResolveBridgePath("")
+		if report.BridgeScript == "" {
+			report.BridgeScript = EmbeddedBridgeMarker
+		}
+	}
 	report.PythonPath, report.PythonVersion = FindPython()
 
 	if runtime.GOOS != "windows" {
@@ -152,7 +169,7 @@ func RunDoctor(bridgeHint string) DoctorReport {
 	}
 
 	if report.BridgeScript == "" {
-		report.Notes = append(report.Notes, "scripts/uia_bridge.py not found (pass --bridge or set ENDNOTE_BRIDGE).")
+		report.Notes = append(report.Notes, "Explicit --bridge script not found; omit --bridge to use the embedded UIA bridge.")
 	}
 
 	report.RunningEndNotePIDs = FindRunningEndNotePIDs()

@@ -7,26 +7,27 @@ import (
 )
 
 func TestDiscoverEndNotePriority(t *testing.T) {
+	customExe := filepath.Join(t.TempDir(), "EndNote.exe")
 	// 1. ENDNOTE_EXE takes highest priority when file exists.
 	exe, src := DiscoverEndNote(
 		func(k string) string {
 			if k == "ENDNOTE_EXE" {
-				return `D:\Custom\EndNote.exe`
+				return customExe
 			}
 			return ""
 		},
 		func(p string) bool {
-			return p == `D:\Custom\EndNote.exe` || p == DefaultEndNotePaths[0]
+			return p == customExe || p == DefaultEndNotePaths[0]
 		},
 	)
-	if exe != `D:\Custom\EndNote.exe` || src != "ENDNOTE_EXE" {
+	if exe != customExe || src != "ENDNOTE_EXE" {
 		t.Fatalf("expected ENDNOTE_EXE override, got (%q, %q)", exe, src)
 	}
 
 	// 2. Falls back to 64-bit Program Files EndNote 21 when ENDNOTE_EXE is invalid.
 	target64 := DefaultEndNotePaths[3]
 	exe, src = DiscoverEndNote(
-		func(k string) string { return `Z:\missing\EndNote.exe` },
+		func(k string) string { return filepath.Join(t.TempDir(), "missing", "EndNote.exe") },
 		func(p string) bool { return p == target64 },
 	)
 	if exe != target64 || src != "default" {
@@ -73,5 +74,26 @@ func TestResolveBridgePathAndDoctor(t *testing.T) {
 	rep := RunDoctor(fakeBridge)
 	if rep.OS == "" || rep.Arch == "" || !rep.Tier0Ready {
 		t.Fatalf("unexpected doctor report: %+v", rep)
+	}
+
+	// Missing explicit --bridge must not silently fall back to embedded.
+	missingRep := RunDoctor(filepath.Join(tmp, "does-not-exist.py"))
+	if missingRep.BridgeScript != "" {
+		t.Fatalf("expected empty BridgeScript for missing explicit override, got %q", missingRep.BridgeScript)
+	}
+
+	// Without external bridge or adjacent scripts/, RunDoctor reports embedded bridge readiness.
+	t.Setenv("ENDNOTE_BRIDGE", "")
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(wd) })
+	if err := os.Chdir(tmp); err != nil {
+		t.Fatal(err)
+	}
+	embeddedRep := RunDoctor("")
+	if embeddedRep.BridgeScript != EmbeddedBridgeMarker {
+		t.Fatalf("expected BridgeScript=%q when standalone, got %q", EmbeddedBridgeMarker, embeddedRep.BridgeScript)
 	}
 }

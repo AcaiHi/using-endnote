@@ -73,3 +73,6 @@ jobs:
           GOOS=darwin  GOARCH=amd64 go build -ldflags "-s -w -X main.version=ci" -o ../dist/endnote-ctl-darwin-amd64 .
           GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -X main.version=ci" -o ../dist/endnote-ctl-windows-amd64.exe .
           ls -lh ../dist
+
+  hygiene:
+    uses: AcaiHi/skill-ci/.github/workflows/skill-hygiene.yml@v1
