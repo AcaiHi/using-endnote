@@ -48,7 +48,7 @@
 
 ### 三項非侵入式工程保障
 
-1. **絕不動你原本的資料庫與登錄檔**：每次執行一律建立全新的隔離 `.enl` 檔案，不修改既有的 `.enl`，也不動 `HKCU\Software\ISI ResearchSoft\EndNote\Recent Libraries`。若偵測到電腦正開著 EndNote，會先拒絕啟動並提醒關閉。
+1. **絕不動你原本的資料庫與登錄檔**：每次執行一律建立全新的隔離 `.enl` 檔案，不修改既有的 `.enl`，也不動 `HKCU\Software\ISI ResearchSoft\EndNote\Recent Libraries`；即便 EndNote 2025 啟動時自動開啟上次資料庫，橋接層也會鎖定新建立的視窗隔離操作。若偵測到電腦正開著 EndNote，會先拒絕啟動並提醒關閉。
 2. **背景全選不搶滑鼠鍵盤**：不用容易失靈的 `Ctrl+A` 模擬按鍵，而是透過 Win32 `OpenProcess` + `VirtualAllocEx` + `WriteProcessMemory` 傳送 `LVM_SETITEMSTATE` 直接在背景全選 `SysListView32` 項目，過程你可以繼續切視窗做別的事。
 3. **驗證 `%PDF-` 檔頭與精準差集**：下載完成後由 Go 逐一檢查前 5 個位元組是否為 `%PDF-` 且容量 >= 1 KB（直接剔除偽裝成 `.pdf` 的 HTML 403／Cloudflare 頁面），並自動與原始 `.ris` 比對，把沒抓到的論文整理成附 `https://doi.org/...` 連結的待補抓清單。
 
@@ -56,12 +56,12 @@
 
 ## 出版社命中率邊界與合規聲明
 
-在合法校園／學術機構網路下實測 EndNote 2025 內建 `Find Full Text` 的真實表現如下（誠實揭露邊界，不誇大）：
+在校園／學術機構合法授權網路下實測 EndNote 2025 內建 `Find Full Text` 的真實表現如下（誠實揭露邊界，不誇大）：
 
 | 出版社／DOI 前綴 | EndNote `Find Full Text` 實測表現 | 建議作法 |
 | :--- | :--- | :--- |
 | SpringerLink (`10.1007/`) | 高命中，實戰中通常直接 `Found PDF` 落盤 | 優先交給 `endnote-ctl run` 批次抓取 |
-| Elsevier ScienceDirect (`10.1016/`) | 多數僅回傳 `Found URL` 或 `Not found`（0 PDF） | 執行前由 `inspect-ris` 先預警；建議優先查合法 OA／機構典藏，餘者用 `diff` 產出的 DOI 連結在瀏覽器下載 |
+| Elsevier ScienceDirect (`10.1016/`) | 多數僅回傳 `Found URL` 或 `Not found`（0 PDF） | 執行前由 `inspect-ris` 先預警；建議優先查合法 OA／機構典藏，餘者依 `diff` 產出的 DOI 連結在瀏覽器下載 |
 | ACM / Taylor & Francis / IEEE | 視校網直連與 OpenURL 設定而定，命中率浮動 | 可併入批次嘗試，未命中條目交回使用者瀏覽器處理 |
 
 > **合規紅線聲明**：本工具僅自動化本機正版 EndNote 2025 內建的合法 `Find Full Text` 功能，**嚴禁且不包含**任何繞過 Cloudflare、驗證碼（CAPTCHA）、反機器人挑戰或付費牆的機制。使用者須自行遵守所屬機構與出版社的合法授權條款。
@@ -131,7 +131,7 @@ Tier 0 的所有純 Go 功能（`doctor`、`inspect-ris`、`bib2ris`、`list-pdf
 目前 UIA 選單自動化僅針對**英文介面 EndNote 2025** 實測驗證。啟動後橋接腳本會第一時間檢查是否能找到 `File` / `References` 選單，若是其他語系會立即回報清楚提示並安全關閉，不會卡死或拋出晦澀錯誤。
 
 **Q：為什麼不用純 Go 重寫 Windows UIA 自動化？**
-Win32 COM `IUIAutomation` 在 Go 中需要手寫大量 vtable 與 32/64-bit `TVITEM` 結構綁定，維護成本高又脆弱；將所有確定性邏輯收斂到零依賴 Go 核心，把 Windows GUI 互動隔離在約 300 行的最小 `scripts/uia_bridge.py`，是目前最穩健且易維護的工程取捨（詳見 [CHANGELOG.md](CHANGELOG.md)）。
+Win32 COM `IUIAutomation` 在 Go 中需要手寫大量 vtable 與 32/64-bit `TVITEM` 結構綁定，維護成本高又脆弱；將所有確定性邏輯收斂到零依賴 Go 核心，把 Windows GUI 互動隔離在單一最小化 `scripts/uia_bridge.py`，是目前最穩健且易維護的工程取捨（詳見 [CHANGELOG.md](CHANGELOG.md)）。
 
 ---
 
@@ -156,7 +156,8 @@ using-endnote/
 │       ├── env/               4 路徑 EndNote 探測、Python/pywinauto 檢查與進程偵測
 │       └── bridge/            Windows UIA 橋接呼叫層
 ├── scripts/
-│   └── uia_bridge.py          最小 Windows EndNote 2025 UIA / Win32 自動化橋接層
+│   ├── uia_bridge.py          最小 Windows EndNote 2025 UIA / Win32 自動化橋接層
+│   └── test_uia_bridge.py     橋接層純決策邏輯跨平台單元測試
 ├── reference/
 │   └── uia-gotchas.md         EndNote 2025 視窗控制項 ID 與 UIA 踩坑技術筆記
 └── evals/

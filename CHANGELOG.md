@@ -4,6 +4,18 @@
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **EndNote 2025 自動開啟資料庫視窗偵測與多視窗隔離（#13）**：`select_main_window_candidate()` 改以啟動行程 PID 優先鎖定可見 `Afx:` 主視窗（排除隱藏框架與 `com.endnote.async_tasks`），新建隔離 `.enl` 後透過 `select_new_library_hwnd()` 切換至新庫視窗（相容首次啟動同框改名與隱藏副檔名），並以 `should_scan_menu_window()` / `should_close_popup_window()` 隔離其他已開啟的個人資料庫視窗。
+- **存檔對話框避開 Shell UIA 阻塞（#13）**：`New Reference Library`（`#32770`）改用 Win32 `control_id=1001`/`1` 與 `PostMessageW(WM_COMMAND)` 送出，避開 UIA 遍歷 Windows Shell `DirectUIHWND` 逾時；同時新增 `safe_windows()` 攔截視窗關閉競爭條件的 `InvalidWindowHandle`。
+- **二級 `Find Full Text` 選單座標防重與狀態樹容錯（#13）**：`pick_submenu_item()` 要求子選單座標與父層拉開水平距離（`abs(left - parent_left) > 40`），避免重複枚舉父層 `Find Full Text` 導致誤點；`evaluate_fft_poll()` 修復狀態樹暫時讀取例外誤判完成的缺陷，並保留 30 秒無狀態早停與依安全優先序關閉確認框（`pick_dismiss_button_index()`）。
+
+### Added
+- **UIA 橋接純函式抽離與跨平台單元測試**：將視窗篩選、隔離庫比對、子選單座標挑選、確認框按鍵優先序與 TreeView 輪詢邏輯抽離為 `scripts/uia_bridge.py` 純函式（同步更新 `src/internal/bridge/assets/uia_bridge.py`），新增 `scripts/test_uia_bridge.py` 並接入 `.github/workflows/ci.yml` 雙平台 Python CI；同步更新 `reference/uia-gotchas.md`、雙語 `README` 與 `evals/eval-record.json`。
+
+---
+
 ## [1.0.1] - 2026-12-14
 
 ### Added

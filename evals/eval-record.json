@@ -77,5 +77,59 @@
     },
     "verdict": "ship",
     "rationale": "Meets open-source portfolio quality standards with clear compliance boundaries and verifiable artifacts."
+  },
+  {
+    "id": "EV-04",
+    "hypothesis_id": "H4",
+    "change_type": "fix",
+    "eval_method": "regression",
+    "target": "SKILL.md, src/main.go, src/internal/pdf/",
+    "scenario": "Fresh-context subagent builds endnote-ctl from source and runs Tier 0 workflow on a mixed SpringerLink (10.1007/) + Elsevier (10.1016/) .ris batch with 2 valid %PDF-1.7 files and 1 Cloudflare HTML stub masquerading as .pdf.",
+    "edge_case": true,
+    "assertions": [
+      "endnote-ctl doctor --json reports tier0_ready=true and bridge_script=embedded on Linux",
+      "endnote-ctl run --dry-run exits 0 without --library and emits the Elsevier 10.1016/ caveat",
+      "endnote-ctl list-pdfs rejects the HTML stub (missing %PDF- magic header) and counts 2 valid / 1 invalid",
+      "endnote-ctl diff computes 50.0% hit rate and emits clickable https://doi.org/... links; live run on Linux exits 1 with clear non-Windows refusal without creating .enl"
+    ],
+    "baseline_result": {
+      "status": "pass",
+      "steps": 9,
+      "notes": "Fresh-context Tier 0 pipeline works end-to-end; minor JSON key doc drift identified in SKILL.md (python_version, pymupdf_ready, size_bytes, matched element fields)."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 9,
+      "notes": "Fresh-context subagent verified doctor, run --dry-run, list-pdfs (2 valid, 1 invalid HTML), diff (50.0% hit rate), and Linux live-run refusal (exit 1); SKILL.md JSON cheatsheet aligned with emitted Go struct fields."
+    },
+    "verdict": "ship",
+    "rationale": "Tier 0 SpringerLink/Elsevier pre-check, PDF validation, and missing-DOI diff behave deterministically with zero instruction gaps."
+  },
+  {
+    "id": "EV-05",
+    "hypothesis_id": "H5",
+    "change_type": "fix",
+    "eval_method": "baseline_vs_treatment",
+    "target": "scripts/uia_bridge.py, src/internal/bridge/assets/uia_bridge.py, scripts/test_uia_bridge.py, reference/uia-gotchas.md",
+    "scenario": "EndNote 2025 auto-opens a prior personal .enl library on startup (or starts clean with hidden .enl extensions), opens New Reference Library (#32770) with Shell DirectUIHWND, triggers two-level References -> Find Full Text -> Find Full Text, and polls SysTreeView32 across transient UIA errors.",
+    "edge_case": true,
+    "assertions": [
+      "select_main_window_candidate detects visible Afx: frames by launched PID even when titled <library>.enl and excludes com.endnote.async_tasks",
+      "resolve_new_library_hwnd switches to isolated .enl (supporting clean first-launch hidden extensions and CJK/ASCII boundaries) and refuses fallback onto pre-opened personal .enl libraries",
+      "should_scan_menu_window and should_close_popup_window isolate pre-opened .enl windows while still handling empty-title popups",
+      "pick_submenu_item ignores duplicate parent menu items at the same left coordinate; evaluate_fft_poll ignores transient UIA poll errors and stops safely after 30s no-status timeout"
+    ],
+    "baseline_result": {
+      "status": "fail",
+      "steps": 4,
+      "notes": "origin/main required 'EndNote' in title (timed out 50s), hung UIA traversal on DirectUIHWND, re-clicked duplicate parent Find Full Text item when len(matches) >= 2, aborted polling on transient err:... strings, and leaked InvalidWindowHandle."
+    },
+    "candidate_result": {
+      "status": "pass",
+      "steps": 3,
+      "notes": "Verified by independent fresh-context code audit + 14 Python unit tests, go test -race -count=1 ./..., and skill-lint --profile oss-skill --strict (0 errors). Live Windows EndNote 2025 desktop E2E remains gated under needs-windows-e2e."
+    },
+    "verdict": "ship",
+    "rationale": "All pure UIA/Win32 decision logic regressions and boundary traps are covered by automated tests on Linux/Windows CI; PR held from auto-merge under needs-maintainer + needs-windows-e2e for live Windows verification."
   }
 ]

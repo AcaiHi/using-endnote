@@ -48,7 +48,7 @@ The pipeline is intentionally split into two tiers so each layer handles what it
 
 ### Three Non-Intrusive Safety Guarantees
 
-1. **Zero interference with personal libraries or registry**: Always creates a brand-new isolated `.enl` library, never edits existing `.enl` files, and never modifies `HKCU\Software\ISI ResearchSoft\EndNote\Recent Libraries`. Refuses to launch if `EndNote.exe` is already running.
+1. **Zero interference with personal libraries or registry**: Always creates a brand-new isolated `.enl` library, never edits existing `.enl` files, and never modifies `HKCU\Software\ISI ResearchSoft\EndNote\Recent Libraries`; even when EndNote 2025 auto-opens a prior library at startup, the bridge isolates menu and popup actions strictly to the newly created library window. Refuses to launch if `EndNote.exe` is already running.
 2. **Background selection without stealing focus**: Instead of sending `Ctrl+A`, allocates an `LVITEM` struct inside the EndNote process via `OpenProcess` + `VirtualAllocEx` + `WriteProcessMemory` and sends `LVM_SETITEMSTATE`, allowing you to keep working in other windows.
 3. **Magic-header `%PDF-` verification and actionable diff**: Every downloaded file is checked for the 5-byte `%PDF-` header and `>= 1 KB` size (immediately rejecting HTML 403 / Cloudflare responses saved as `.pdf`), then cross-referenced against the original `.ris` to emit clickable `https://doi.org/...` links for anything still missing.
 
@@ -131,7 +131,7 @@ All Tier 0 pure-Go commands (`doctor`, `inspect-ris`, `bib2ris`, `list-pdfs`, `d
 The UIA bridge currently targets English-UI EndNote 2025. Immediately after launch it checks for `File` / `References` menus (or `Create a new library`); if not found, it exits cleanly with a clear message instead of hanging or raising an `IndexError`.
 
 **Q: Why keep a minimal Python `pywinauto` bridge instead of rewriting UIA in Go?**
-Driving COM `IUIAutomation` directly from Go requires extensive manual vtable bindings and 32/64-bit `TVITEM` marshalling. Putting all deterministic logic into a zero-dependency Go binary while keeping Windows GUI interaction inside a ~300-line `scripts/uia_bridge.py` yields the cleanest balance of speed, testability, and maintainability (see [CHANGELOG.md](CHANGELOG.md)).
+Driving COM `IUIAutomation` directly from Go requires extensive manual vtable bindings and 32/64-bit `TVITEM` marshalling. Putting all deterministic logic into a zero-dependency Go binary while keeping Windows GUI interaction inside a single minimal `scripts/uia_bridge.py` yields the cleanest balance of speed, testability, and maintainability (see [CHANGELOG.md](CHANGELOG.md)).
 
 ---
 
@@ -156,7 +156,8 @@ using-endnote/
 │       ├── env/               4-path EndNote discovery, Python/pywinauto & PID checks
 │       └── bridge/            Windows UIA bridge runner
 ├── scripts/
-│   └── uia_bridge.py          Minimal Windows EndNote 2025 UIA / Win32 bridge
+│   ├── uia_bridge.py          Minimal Windows EndNote 2025 UIA / Win32 bridge
+│   └── test_uia_bridge.py     Cross-platform unit tests for bridge pure decision helpers
 ├── reference/
 │   └── uia-gotchas.md         EndNote 2025 dialog control IDs & UIA engineering notes
 └── evals/
