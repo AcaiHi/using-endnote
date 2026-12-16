@@ -49,10 +49,10 @@ endnote-ctl run <a.ris> [b.ris ...] [--library <out.enl>] [--out-dir <dir>] [--t
 endnote-ctl --version
 ```
 
-- `doctor --json` 鍵名：`os`, `arch`, `tier0_ready`, `tier1_ready`, `endnote_exe`, `endnote_source`, `python_path`, `pywinauto_ready`, `bridge_script`, `running_endnote_pids`, `notes`。
+- `doctor --json` 鍵名：`os`, `arch`, `tier0_ready`, `tier1_ready`, `endnote_exe`, `endnote_source`, `python_path`, `python_version`, `pywinauto_ready`, `pymupdf_ready`, `bridge_script`, `running_endnote_pids`, `notes`（空值欄位自動省略）。
 - `inspect-ris --json` 鍵名：`files`, `total_records`, `with_doi`, `missing_doi`, `publishers`, `warnings`, `elsevier_caveat`。
-- `list-pdfs --json` 鍵名：`root`, `total_files`, `valid_count`, `invalid_count`, `publishers`, `files`（元素含 `path`, `name`, `size_kb`, `valid_pdf`, `reason`, `pages`, `publisher`）。
-- `diff --json` 鍵名：`total_records`, `total_valid_pdfs`, `matched_count`, `missing_count`, `hit_rate_percent`, `publisher_breakdown`, `matched`, `missing`（元素含 `title`, `doi`, `doi_url`, `publisher`, `reason`）, `unmatched_pdfs`。
+- `list-pdfs --json` 鍵名：`root`, `total_files`, `valid_count`, `invalid_count`, `publishers`, `files`（元素含 `path`, `name`, `size_bytes`, `size_kb`, `valid_pdf`, `reason`, `pages`, `publisher`）。
+- `diff --json` 鍵名：`total_records`, `total_valid_pdfs`, `matched_count`, `missing_count`, `hit_rate_percent`, `publisher_breakdown`, `matched`（元素含 `title`, `first_author`, `year`, `doi`, `publisher`, `pdf_path`, `pdf_name`, `match_method`）, `missing`（元素含 `title`, `doi`, `doi_url`, `publisher`, `reason`）, `unmatched_pdfs`。
 
 ## 出版社命中率邊界與合規紅線
 

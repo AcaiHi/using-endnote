@@ -48,8 +48,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Compile Python UIA bridge
-        run: python -m py_compile scripts/uia_bridge.py
+      - name: Compile and test Python UIA bridge
+        run: |
+          python -m py_compile scripts/uia_bridge.py scripts/test_uia_bridge.py
+          python -m unittest discover -s scripts -p "test_*.py" -v
 
   cross-build:
     name: Cross-Compile Verification
